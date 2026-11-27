@@ -1,0 +1,50 @@
+# dependencies (bun install)
+node_modules
+
+# output
+out
+dist
+*.tgz
+
+# code coverage
+coverage
+*.lcov
+
+# logs
+logs
+_.log
+report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
+
+# dotenv environment variable files
+.env
+.env.development.local
+.env.test.local
+.env.production.local
+.env.local
+
+# caches
+.eslintcache
+.cache
+*.tsbuildinfo
+
+# IntelliJ based IDEs
+.idea
+
+# Finder (MacOS) folder config
+.DS_Store
+
+# Next.js demo build output
+demo/.next
+demo/out
+
+# Generated walkthrough runner bundle
+proxy/public/walkthrough.js
+proxy/public/walkthrough.js.map
+
+# Local demo database (seeded on demand)
+demo/data/db.json
+demo/data/db.json.*
+
+# Walkthrough run artifacts
+reports/
+artifacts/
