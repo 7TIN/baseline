@@ -1,13 +1,20 @@
 {
   "name": "baseline",
-  "module": "index.ts",
   "type": "module",
   "private": true,
   "scripts": {
-    "typecheck": "bun check"
+    "dev": "bun run scripts/dev.ts",
+    "dev:demo": "bun --cwd demo run dev",
+    "dev:proxy": "bun --watch proxy/src/server.ts",
+    "build:runner": "bun run runner/build.ts",
+    "build:demo": "bun --cwd demo run build",
+    "typecheck": "bunx tsc -p runner/tsconfig.json --noEmit && bunx tsc -p tsconfig.json --noEmit && bun --cwd demo x tsc --noEmit",
+    "validate": "bun run scripts/validate-walkthrough.ts",
+    "validate:all": "bun run scripts/validate-all.ts"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "playwright": "^1.65.1"
   },
   "peerDependencies": {
     "typescript": "^7"
