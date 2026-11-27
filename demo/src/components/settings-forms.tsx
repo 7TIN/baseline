@@ -62,6 +62,9 @@ export function ProfileForm({ name: initialName, email: initialEmail }: { name: 
         return;
       }
       setSaved(true);
+      window.dispatchEvent(
+        new CustomEvent("orbit:user-updated", { detail: { name, email } }),
+      );
       router.refresh();
     } catch {
       setError("Network error. Try again.");

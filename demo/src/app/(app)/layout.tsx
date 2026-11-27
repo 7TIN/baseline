@@ -1,5 +1,6 @@
 import { Brand } from "@/components/brand";
 import { LogoutButton, SidebarNav } from "@/components/nav";
+import { LiveUserName } from "@/components/live-user-name";
 import { Avatar } from "@/components/ui";
 import { requireUser } from "@/lib/auth";
 
@@ -22,7 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="flex items-center gap-3">
             <Avatar name={user.name} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-slate-900">{user.name}</p>
+              <LiveUserName name={user.name} />
               <p className="truncate text-xs text-slate-500">{user.email}</p>
             </div>
           </div>
