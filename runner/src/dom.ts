@@ -9,6 +9,15 @@ function cssEscape(value: string) {
   return value.replace(/['\\]/g, "\\$&");
 }
 
+function isWalkthroughChrome(element: Element) {
+  if (!(element instanceof HTMLElement)) return false;
+  return (
+    element.id === "orbit-walkthrough-overlay" ||
+    element.id === "orbit-walkthrough-fatal" ||
+    element.hasAttribute("data-walkthrough-highlight")
+  );
+}
+
 export function sleep(ms: number) {
   return new Promise<void>((resolve) => setTimeout(resolve, ms));
 }
@@ -75,7 +84,13 @@ export function actionable(el: HTMLElement): string | null {
     return "element is outside the viewport";
   }
 
-  const hit = document.elementFromPoint(x, y);
+  // The guided overlay is fixed near the bottom of the viewport. Its own bar
+  // must not count as a real obstruction, and the runner clicks the target by
+  // dispatching events on it rather than through screen coordinates.
+  const hit = document
+    .elementsFromPoint(x, y)
+    .find((candidate) => !isWalkthroughChrome(candidate));
+
   if (!hit) return "element is outside the viewport";
   if (!(el === hit || el.contains(hit))) return "element is covered by another element";
   return null;

@@ -13,7 +13,7 @@ import {
   waitFor,
 } from "./dom";
 import { sendReport } from "./report";
-import { loadCalls, recordCall, save } from "./store";
+import { loadCalls, recordCall, save, saveFinal } from "./store";
 import type {
   Expect,
   OverlayUi,
@@ -23,7 +23,7 @@ import type {
   Walkthrough,
 } from "./types";
 
-const DEFAULT_TIMEOUT = 30000;
+const DEFAULT_TIMEOUT = 60000;
 
 export function installFetchLog() {
   if (window.__orbitFetchLogInstalled) return;
@@ -298,9 +298,10 @@ export async function drive(walkthrough: Walkthrough, state: RunState, ui: Overl
   }
 
   window.__walkthroughResults = state.results;
+  saveFinal(walkthrough.name, state.results);
+  window.__walkthroughDone = true;
   setProgress(total, total, null, "done");
   const reportPath = await sendReport(walkthrough, state.results);
-  window.__walkthroughDone = true;
   ui.showReport(walkthrough, state.results, reportPath);
 }
 

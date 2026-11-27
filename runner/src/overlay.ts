@@ -6,50 +6,57 @@ const STYLES = `
   .wrap {
     pointer-events: none;
     position: fixed;
-    inset: auto 0 16px 0;
+    inset: auto 0 12px 0;
     display: flex;
     justify-content: center;
     z-index: 2147483647;
-    padding: 0 16px;
+    padding: 0 10px;
     font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   }
   .bar {
     pointer-events: auto;
-    width: min(760px, 100%);
-    background: #0f172a;
+    width: min(430px, 100%);
+    background: rgba(15, 23, 42, .70);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
     color: #e2e8f0;
-    border: 1px solid rgba(148, 163, 184, .22);
-    border-radius: 14px;
-    box-shadow: 0 18px 50px rgba(2, 6, 23, .45), 0 2px 8px rgba(2, 6, 23, .3);
-    padding: 12px 15px 13px;
-    transition: opacity .2s ease, transform .2s ease;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 12px;
+    box-shadow: 0 10px 34px rgba(2, 6, 23, .34), inset 0 1px 0 rgba(255, 255, 255, .07);
+    padding: 9px 11px 10px;
   }
-  .bar.fatal { border-color: rgba(248, 113, 113, .5); }
-  .top { display: flex; align-items: center; gap: 8px; }
+  .bar.fatal { border-color: rgba(248, 113, 113, .45); }
+  .top { display: flex; align-items: center; gap: 7px; }
   .dot {
-    width: 7px; height: 7px; border-radius: 999px; background: #818cf8;
-    box-shadow: 0 0 0 3px rgba(129, 140, 248, .18); flex: none;
+    width: 6px; height: 6px; border-radius: 999px; background: #818cf8;
+    box-shadow: 0 0 0 3px rgba(129, 140, 248, .16); flex: none;
   }
-  .dot.pass { background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, .16); }
-  .dot.fail { background: #f87171; box-shadow: 0 0 0 3px rgba(248, 113, 113, .16); }
+  .dot.pass { background: #4ade80; box-shadow: 0 0 0 3px rgba(74, 222, 128, .14); }
+  .dot.fail { background: #f87171; box-shadow: 0 0 0 3px rgba(248, 113, 113, .14); }
   .brand {
-    font-size: 10px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase;
+    font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
     color: #a5b4fc; white-space: nowrap;
   }
-  .name { font-size: 12px; font-weight: 600; color: #f8fafc; white-space: nowrap; }
-  .step { margin-left: auto; font-size: 11px; color: #94a3b8; white-space: nowrap; }
-  .track { height: 3px; border-radius: 999px; background: rgba(148, 163, 184, .18); margin: 9px 0 10px; overflow: hidden; }
-  .fill { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #6366f1, #a78bfa); transition: width .25s ease; }
-  .msg { font-size: 13px; line-height: 1.5; color: #e2e8f0; }
-  .status { margin-top: 4px; font-size: 11px; color: #94a3b8; min-height: 15px; }
+  .step { margin-left: auto; font-size: 10px; color: #cbd5e1; white-space: nowrap; }
+  .track { height: 3px; border-radius: 999px; background: rgba(148, 163, 184, .2); margin: 6px 0 7px; overflow: hidden; }
+  .fill { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #6366f1, #a78bfa); transition: width .2s ease; }
+  .msg {
+    font-size: 12px; line-height: 1.45; color: #e2e8f0;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .status {
+    margin-top: 3px; font-size: 10px; color: #94a3b8; min-height: 13px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
   .status.pass { color: #86efac; }
   .status.fail { color: #fca5a5; }
-  .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; flex-wrap: wrap; }
+  .actions { display: flex; gap: 6px; justify-content: flex-end; margin-top: 7px; flex-wrap: wrap; }
   button {
-    font: inherit; font-size: 12px; font-weight: 600; border-radius: 8px; border: 1px solid transparent;
-    padding: 7px 12px; cursor: pointer; color: #fff; background: #1e293b; transition: background .15s ease, opacity .15s ease;
+    font: inherit; font-size: 11px; font-weight: 600; border-radius: 7px; border: 1px solid transparent;
+    padding: 5px 9px; cursor: pointer; color: #fff; background: rgba(30, 41, 59, .85);
+    transition: background .15s ease, opacity .15s ease;
   }
-  button:hover { background: #334155; }
+  button:hover { background: rgba(51, 65, 85, .95); }
   button:disabled { opacity: .4; cursor: not-allowed; }
   .primary { background: #4f46e5; }
   .primary:hover { background: #4338ca; }
@@ -59,13 +66,32 @@ const STYLES = `
   .ok:hover { background: #166534; }
   .no { background: #b91c1c; }
   .no:hover { background: #991b1b; }
-  .link { background: transparent; color: #a5b4fc; padding: 7px 4px; }
+  .link { background: transparent; color: #a5b4fc; padding: 5px 3px; }
   .link:hover { background: transparent; color: #c7d2fe; text-decoration: underline; }
-  .running { font-size: 11px; color: #a5b4fc; padding: 7px 2px; }
-  .report { font-size: 12px; color: #cbd5e1; line-height: 1.5; }
-  .report code { font-family: ui-monospace, monospace; font-size: 11px; color: #a5b4fc; }
-  .fatal .msg { color: #fecaca; }
+  .running { font-size: 10px; color: #a5b4fc; padding: 5px 2px; }
+  .report { font-size: 11px; color: #cbd5e1; }
+  .fatal .msg { color: #fecaca; -webkit-line-clamp: 3; }
 `;
+
+function short(text: string, limit = 48) {
+  return text.length > limit ? `${text.slice(0, limit)}…` : text;
+}
+
+function button(
+  root: ShadowRoot,
+  label: string,
+  className: string,
+  onClick: () => void,
+  testId?: string,
+) {
+  const el = document.createElement("button");
+  el.type = "button";
+  el.textContent = label;
+  el.className = className;
+  if (testId) el.setAttribute("data-testid", testId);
+  el.addEventListener("click", onClick);
+  return el;
+}
 
 export function mountOverlay(
   walkthrough: Walkthrough,
@@ -81,7 +107,6 @@ export function mountOverlay(
         <div class="top">
           <span class="dot"></span>
           <span class="brand">Walkthrough</span>
-          <span class="name"></span>
           <span class="step"></span>
         </div>
         <div class="track"><div class="fill"></div></div>
@@ -93,34 +118,16 @@ export function mountOverlay(
   document.body.append(host);
 
   const $ = <T extends HTMLElement>(selector: string) => root.querySelector(selector) as T;
-  const bar = $<HTMLElement>(".bar");
   const dot = $<HTMLElement>(".dot");
-  const nameEl = $<HTMLElement>(".name");
   const stepEl = $<HTMLElement>(".step");
   const fill = $<HTMLElement>(".fill");
   const msg = $<HTMLElement>(".msg");
   const status = $<HTMLElement>(".status");
   const actions = $<HTMLElement>(".actions");
 
-  nameEl.textContent = walkthrough.title || walkthrough.name;
-  let currentIndex = 0;
-  let currentTotal = walkthrough.steps.length;
   let lastResult: StepResult | null = null;
-
-  function button(
-    label: string,
-    className: string,
-    onClick: () => void,
-    testId?: string,
-  ) {
-    const el = document.createElement("button");
-    el.type = "button";
-    el.textContent = label;
-    el.className = className;
-    if (testId) el.setAttribute("data-testid", testId);
-    el.addEventListener("click", onClick);
-    return el;
-  }
+  let resolveNext: (() => void) | null = null;
+  let resolveVerdict: ((value: { human: "pass" | "fail" }) => void) | null = null;
 
   function setStatus(text: string, tone: "neutral" | "pass" | "fail" = "neutral") {
     status.textContent = text;
@@ -128,80 +135,51 @@ export function mountOverlay(
     dot.className = `dot${tone === "neutral" ? "" : ` ${tone}`}`;
   }
 
-  function setProgress(value: number) {
-    fill.style.width = `${Math.max(0, Math.min(100, value * 100))}%`;
+  function running(text: string) {
+    actions.replaceChildren();
+    const span = document.createElement("span");
+    span.className = "running";
+    span.textContent = text;
+    actions.append(span);
   }
 
-  function showIdleActions(index: number) {
+  function idleActions(index: number) {
     actions.replaceChildren();
     if (index > 0) {
       actions.append(
-        button(
-          "Back",
-          "ghost",
-          () => {
-            actions.replaceChildren();
-            msg.textContent = "Restarting from an earlier step…";
-            onRestart(index - 1);
-          },
-          "wt-back",
-        ),
+        button(root, "Back", "ghost", () => {
+          running("Restarting…");
+          onRestart(index - 1);
+        }, "wt-back"),
       );
     }
     actions.append(
-      button(
-        "Next",
-        "primary",
-        () => {
-          actions.replaceChildren();
-          const running = document.createElement("span");
-          running.className = "running";
-          running.textContent = "Running step…";
-          actions.append(running);
-          resolveNext?.();
-          resolveNext = null;
-        },
-        "wt-next",
-      ),
+      button(root, "Next", "primary", () => {
+        running("Working…");
+        resolveNext?.();
+        resolveNext = null;
+      }, "wt-next"),
     );
   }
 
-  let resolveNext: (() => void) | null = null;
-  let resolveVerdict: ((value: { human: "pass" | "fail" }) => void) | null = null;
-
   return {
     preview(step: Step, index: number, total: number, options) {
-      currentIndex = index;
-      currentTotal = total;
-      stepEl.textContent = `Step ${index + 1} of ${total}`;
+      stepEl.textContent = `${index + 1}/${total}`;
       msg.textContent = step.narration;
-      setProgress(index / Math.max(1, total));
+      fill.style.width = `${Math.max(0, Math.min(100, (index / Math.max(1, total)) * 100))}%`;
 
-      if (options.replaying) {
-        setStatus("Replaying earlier steps…", "neutral");
-      } else if (options.resuming) {
-        setStatus("Resuming after navigation…", "neutral");
-      } else if (options.fast) {
-        setStatus("Fast mode", "neutral");
-      } else if (lastResult) {
-        setStatus(
-          lastResult.auto === "pass"
-            ? `Previous step passed${lastResult.human ? ` · judged ${lastResult.human}` : ""}`
-            : `Previous step failed: ${lastResult.error ?? "unknown error"}`,
-          lastResult.auto === "pass" ? "pass" : "fail",
-        );
-      } else {
-        setStatus("Ready when you are.", "neutral");
-      }
+      if (options.replaying) setStatus("Replaying…");
+      else if (options.resuming) setStatus("Resuming…");
+      else if (options.fast) setStatus("");
+      else if (lastResult?.auto === "fail") setStatus(`Failed: ${short(lastResult.error ?? "")}`, "fail");
+      else if (lastResult?.human === "fail") setStatus("Judged wrong", "fail");
+      else if (lastResult) setStatus("Passed", "pass");
+      else setStatus("");
 
-      actions.replaceChildren();
       if (options.fast || options.resuming) {
-        const running = document.createElement("span");
-        running.className = "running";
-        running.textContent = options.resuming ? "Checking result…" : "Running automatically…";
-        actions.append(running);
+        running(options.resuming ? "Checking…" : "Running…");
       } else {
-        showIdleActions(index);
+        idleActions(index);
       }
     },
 
@@ -213,28 +191,18 @@ export function mountOverlay(
 
     askVerdict(question: string) {
       msg.textContent = question;
-      setStatus("Your verdict is required for this step.", "neutral");
+      setStatus("Your call.");
       actions.replaceChildren(
-        button(
-          "Looks right",
-          "ok",
-          () => {
-            actions.replaceChildren();
-            resolveVerdict?.({ human: "pass" });
-            resolveVerdict = null;
-          },
-          "wt-verdict-pass",
-        ),
-        button(
-          "Something is wrong",
-          "no",
-          () => {
-            actions.replaceChildren();
-            resolveVerdict?.({ human: "fail" });
-            resolveVerdict = null;
-          },
-          "wt-verdict-fail",
-        ),
+        button(root, "Looks right", "ok", () => {
+          actions.replaceChildren();
+          resolveVerdict?.({ human: "pass" });
+          resolveVerdict = null;
+        }, "wt-verdict-pass"),
+        button(root, "Wrong", "no", () => {
+          actions.replaceChildren();
+          resolveVerdict?.({ human: "fail" });
+          resolveVerdict = null;
+        }, "wt-verdict-fail"),
       );
       return new Promise((resolve) => {
         resolveVerdict = resolve;
@@ -243,51 +211,29 @@ export function mountOverlay(
 
     showResult(result: StepResult) {
       lastResult = result;
-      if (result.auto === "fail") {
-        setStatus(`Step failed: ${result.error ?? "unknown error"}`, "fail");
-      } else if (result.human === "fail") {
-        setStatus("Auto-checks passed, but you marked it wrong.", "fail");
-      } else {
-        setStatus(
-          result.human === "pass" ? "Step passed and judged correct." : "Step passed.",
-          "pass",
-        );
-      }
+      if (result.auto === "fail") setStatus(`Failed: ${short(result.error ?? "")}`, "fail");
+      else if (result.human === "fail") setStatus("Judged wrong", "fail");
+      else setStatus("Passed", "pass");
     },
 
-    showReport(walkthrough, results, reportPath) {
+    showReport(walkthrough, results, _reportPath) {
       const summary = summarize(results);
-      stepEl.textContent = "Finished";
-      setProgress(1);
-      setStatus(
-        summary.allPassed ? "All steps passed." : `${summary.failed} step(s) need attention.`,
-        summary.allPassed ? "pass" : "fail",
-      );
+      stepEl.textContent = "Done";
+      fill.style.width = "100%";
+      setStatus(summary.allPassed ? "All passed" : `${summary.failed} failed`, summary.allPassed ? "pass" : "fail");
 
       const report = document.createElement("div");
       report.className = "report";
-      report.innerHTML = `${summary.passed}/${summary.total} steps passed.${
-        reportPath ? ` Saved to <code>${reportPath}</code>.` : ""
-      }`;
+      report.textContent = `${summary.passed}/${summary.total} passed · report saved`;
       msg.replaceChildren(report);
+
       actions.replaceChildren(
-        button(
-          "Download report",
-          "primary",
-          () => downloadReport(walkthrough.name, toMarkdown(walkthrough, results)),
-          "wt-download",
-        ),
-        button("Restart", "ghost", () => onRestart(0), "wt-restart"),
-        button(
-          "Close",
-          "link",
-          () => {
-            host.remove();
-          },
-          "wt-close",
-        ),
+        button(root, "Download", "primary", () => {
+          downloadReport(walkthrough.name, toMarkdown(walkthrough, results));
+        }, "wt-download"),
+        button(root, "Restart", "ghost", () => onRestart(0), "wt-restart"),
+        button(root, "Close", "link", () => host.remove(), "wt-close"),
       );
-      currentTotal = results.length;
     },
   };
 }
@@ -312,7 +258,7 @@ export function mountFatal(message: string) {
       </div>
     </div>`;
   const msg = root.querySelector(".msg") as HTMLElement;
-  msg.textContent = message;
+  msg.textContent = short(message, 120);
   (root.querySelector("[data-testid='wt-fatal-close']") as HTMLButtonElement).addEventListener(
     "click",
     () => host.remove(),

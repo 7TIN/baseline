@@ -16,7 +16,7 @@ Instructions for agents working on this repository.
 4. Add `expect` entries for everything a machine can check:
    - `visible`, `hidden`, `text`, `value`, `checked`, `url`, `api`
    - `api` can include `status` and `method`.
-   - `timeoutMs` can be set per expectation (default 30s, useful for dev compilation).
+   - `timeoutMs` can be set per expectation (default 60s, covering cold Turbopack compilation).
 5. Add `judge` only when a human must look at pixels or make a product decision.
 6. Choose a seed scenario in `setup`: `empty-workspace`, `clients-only`, or `workspace-with-data`. Use `"logout": true` for signup/login flows.
 7. Set `start` to the route the walkthrough should begin from. The proxy seeds, logs in, then navigates there.

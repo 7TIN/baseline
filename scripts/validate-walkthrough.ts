@@ -49,7 +49,7 @@ page.on("console", (message) => {
 let fatal: string | null = null;
 let results: StepResult[] | null = null;
 const captured = new Set<number>();
-const deadline = Date.now() + 240_000;
+const deadline = Date.now() + 420_000;
 
 try {
   await page.goto(`${base}/?walkthrough=${encodeURIComponent(name)}&fast=1`, {
@@ -63,6 +63,7 @@ try {
           done: boolean;
           error: string | null;
           results: StepResult[] | null;
+          final: { name: string; results: StepResult[] } | null;
           progress: Progress | null;
         }
       | null = null;
@@ -78,6 +79,13 @@ try {
         progress:
           (window as unknown as { __walkthroughProgress?: Progress }).__walkthroughProgress ??
           null,
+        final: (() => {
+          try {
+            return JSON.parse(sessionStorage.getItem("wt:final:v1") || "null");
+          } catch {
+            return null;
+          }
+        })(),
       }));
     } catch {
       // Navigation destroyed the execution context; retry on the next tick.
@@ -101,6 +109,17 @@ try {
       }
 
       if (snapshot.error) fatal = snapshot.error;
+
+      // Results are written at the end of the run and persisted so they survive
+      // a full navigation triggered by the app just as the run finishes.
+      if (snapshot.final?.name === name && snapshot.final.results.length > 0) {
+        results = snapshot.final.results;
+        break;
+      }
+      if (snapshot.results && snapshot.results.length > 0) {
+        results = snapshot.results;
+        break;
+      }
       if (snapshot.done) {
         results = snapshot.results ?? [];
         break;

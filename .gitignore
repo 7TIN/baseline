@@ -48,3 +48,6 @@ demo/data/db.json.*
 # Walkthrough run artifacts
 reports/
 artifacts/
+
+# Reports downloaded by the browser into the repo root
+walkthrough-*.md
