@@ -7,6 +7,7 @@ Instructions for agents working on this repository.
 1. **Never put runner code inside `demo/`.** The Next.js app is the subject under test. The runner lives in `runner/`, is bundled to `proxy/public/walkthrough.js`, and is injected by `proxy/src/server.ts`.
 2. **Do not branch and do not push.** Commit on `main` only. Make one commit per meaningful milestone (feature, fix, phase). Split a large feature into several coherent commits rather than one huge one.
 3. **Do not commit generated output.** `proxy/public/walkthrough.js`, `reports/`, `artifacts/`, `demo/data/db.json`, and `demo/.next` are ignored.
+4. **Never override the commit author or committer.** Do not pass `git -c user.name=... -c user.email=...`, and do not set `GIT_AUTHOR_*` / `GIT_COMMITTER_*`. Every commit must be authored and committed as the repository user's configured git identity. Do not add `Co-authored-by` trailers unless explicitly asked.
 
 ## When you finish a user-facing feature
 
