@@ -1,0 +1,117 @@
+{
+  "name": "create-project",
+  "title": "Create a project through the three-step wizard",
+  "description": "Covers empty validation, client selection, team assignment, review, creation, and the project detail page.",
+  "start": "/projects",
+  "setup": { "seed": "clients-only", "user": "qa-user@example.test" },
+  "steps": [
+    {
+      "id": "open-wizard",
+      "narration": "Open the New Project wizard.",
+      "action": "click",
+      "target": "projects-new-button",
+      "expect": [{ "type": "visible", "target": "project-step-basics" }]
+    },
+    {
+      "id": "validate-empty-basics",
+      "narration": "Try to continue without a name. The wizard should block you and explain why.",
+      "action": "click",
+      "target": "project-wizard-next",
+      "expect": [
+        { "type": "visible", "target": "project-name-error" },
+        { "type": "text", "target": "project-name-error", "contains": "3 characters" }
+      ]
+    },
+    {
+      "id": "type-project-name",
+      "narration": "Enter the project name.",
+      "action": "fill",
+      "target": "project-name-input",
+      "value": "Atlas Website Relaunch",
+      "expect": [
+        { "type": "value", "target": "project-name-input", "equals": "Atlas Website Relaunch" }
+      ]
+    },
+    {
+      "id": "choose-client",
+      "narration": "Choose Acme Corp as the client.",
+      "action": "select",
+      "target": "project-client-select",
+      "value": "cl_acme",
+      "expect": [
+        { "type": "value", "target": "project-client-select", "equals": "cl_acme" }
+      ]
+    },
+    {
+      "id": "add-description",
+      "narration": "Add a short description for the delivery team.",
+      "action": "fill",
+      "target": "project-description-input",
+      "value": "Rebuild the marketing site around the new design system.",
+      "expect": [
+        {
+          "type": "value",
+          "target": "project-description-input",
+          "equals": "Rebuild the marketing site around the new design system."
+        }
+      ]
+    },
+    {
+      "id": "continue-to-team",
+      "narration": "Continue to the team step.",
+      "action": "click",
+      "target": "project-wizard-next",
+      "expect": [{ "type": "visible", "target": "project-step-team" }]
+    },
+    {
+      "id": "validate-empty-team",
+      "narration": "Try to continue with no teammates. The wizard should block you.",
+      "action": "click",
+      "target": "project-wizard-next",
+      "expect": [
+        { "type": "visible", "target": "project-team-error" },
+        { "type": "text", "target": "project-team-error", "contains": "at least one" }
+      ]
+    },
+    {
+      "id": "assign-ava",
+      "narration": "Assign Ava Chen to the project.",
+      "action": "click",
+      "target": "team-member-ava",
+      "expect": [{ "type": "checked", "target": "team-member-ava", "equals": true }]
+    },
+    {
+      "id": "assign-noah",
+      "narration": "Assign Noah Patel to the project.",
+      "action": "click",
+      "target": "team-member-noah",
+      "expect": [{ "type": "checked", "target": "team-member-noah", "equals": true }]
+    },
+    {
+      "id": "continue-to-review",
+      "narration": "Continue to the review step and check the summary.",
+      "action": "click",
+      "target": "project-wizard-next",
+      "expect": [
+        { "type": "visible", "target": "project-step-review" },
+        { "type": "text", "target": "project-review-name", "contains": "Atlas Website Relaunch" },
+        { "type": "text", "target": "project-review-client", "contains": "Acme Corp" },
+        { "type": "text", "target": "project-review-team", "contains": "Ava Chen" },
+        { "type": "text", "target": "project-review-team", "contains": "Noah Patel" }
+      ]
+    },
+    {
+      "id": "create-project",
+      "narration": "Create the project and wait for the detail page.",
+      "action": "click",
+      "target": "project-create-button",
+      "expect": [
+        { "type": "url", "contains": "/projects/pr_" },
+        { "type": "api", "urlContains": "/api/projects", "status": 201, "method": "POST" },
+        { "type": "text", "target": "project-detail-client", "contains": "Acme Corp" },
+        { "type": "text", "target": "project-detail-status", "contains": "Planning" }
+      ],
+      "judge": "Does the new project page show Atlas Website Relaunch, Acme Corp, and both teammates?"
+    }
+  ]
+}

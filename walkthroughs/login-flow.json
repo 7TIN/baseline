@@ -1,0 +1,76 @@
+{
+  "name": "login-flow",
+  "title": "Reject a bad password, then sign in",
+  "description": "Covers empty validation, a real 401 from the login API, correcting the password, and landing on the dashboard.",
+  "start": "/login",
+  "setup": { "seed": "empty-workspace", "user": "qa-user@example.test", "logout": true },
+  "steps": [
+    {
+      "id": "validate-empty-login",
+      "narration": "Submit the empty login form.",
+      "action": "click",
+      "target": "login-submit",
+      "expect": [
+        { "type": "api", "urlContains": "/api/auth/login", "status": 400, "method": "POST" },
+        { "type": "visible", "target": "login-email-error" },
+        { "type": "visible", "target": "login-password-error" }
+      ]
+    },
+    {
+      "id": "fill-email",
+      "narration": "Enter the seeded QA account email.",
+      "action": "fill",
+      "target": "login-email-input",
+      "value": "qa-user@example.test",
+      "expect": [
+        {
+          "type": "value",
+          "target": "login-email-input",
+          "equals": "qa-user@example.test"
+        }
+      ]
+    },
+    {
+      "id": "fill-wrong-password",
+      "narration": "Enter a deliberately wrong password.",
+      "action": "fill",
+      "target": "login-password-input",
+      "value": "not-the-password",
+      "expect": [
+        { "type": "value", "target": "login-password-input", "equals": "not-the-password" }
+      ]
+    },
+    {
+      "id": "reject-bad-password",
+      "narration": "Submit and verify the server rejects the credentials.",
+      "action": "click",
+      "target": "login-submit",
+      "expect": [
+        { "type": "api", "urlContains": "/api/auth/login", "status": 401, "method": "POST" },
+        { "type": "text", "target": "login-error", "contains": "Invalid email or password" }
+      ]
+    },
+    {
+      "id": "fill-correct-password",
+      "narration": "Replace the password with the seeded demo password.",
+      "action": "fill",
+      "target": "login-password-input",
+      "value": "demo1234",
+      "expect": [
+        { "type": "value", "target": "login-password-input", "equals": "demo1234" }
+      ]
+    },
+    {
+      "id": "sign-in",
+      "narration": "Sign in and wait for the dashboard.",
+      "action": "click",
+      "target": "login-submit",
+      "expect": [
+        { "type": "api", "urlContains": "/api/auth/login", "status": 200, "method": "POST" },
+        { "type": "visible", "target": "dashboard-new-project" },
+        { "type": "text", "target": "current-user-name", "contains": "QA User" }
+      ],
+      "judge": "Does the dashboard load with QA User shown in the sidebar?"
+    }
+  ]
+}
