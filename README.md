@@ -113,7 +113,7 @@ Seeded login: `qa-user@example.test` / `demo1234`. Add `"logout": true` to `setu
 | `bun run typecheck` | Type-check runner, proxy/scripts, and demo |
 | `bun run validate <name> [baseUrl]` | Headless validation with artifacts |
 | `bun run validate:all` | Validate every walkthrough |
-| `bun --cwd demo run lint` | Lint the demo app |
+| `bun run --cwd demo lint` | Lint the demo app |
 
 ## Known limits
 

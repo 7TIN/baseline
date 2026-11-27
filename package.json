@@ -4,11 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "bun run scripts/dev.ts",
-    "dev:demo": "bun --cwd demo run dev",
+    "dev:demo": "bun run --cwd demo dev",
     "dev:proxy": "bun --watch proxy/src/server.ts",
     "build:runner": "bun run runner/build.ts",
-    "build:demo": "bun --cwd demo run build",
-    "typecheck": "bunx tsc -p runner/tsconfig.json --noEmit && bunx tsc -p tsconfig.json --noEmit && bun --cwd demo x tsc --noEmit",
+    "build:demo": "bun run --cwd demo build",
+    "typecheck": "bunx tsc -p runner/tsconfig.json --noEmit && bunx tsc -p tsconfig.json --noEmit && bun run --cwd demo typecheck",
     "validate": "bun run scripts/validate-walkthrough.ts",
     "validate:all": "bun run scripts/validate-all.ts"
   },
