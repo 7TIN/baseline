@@ -1,0 +1,11 @@
+version: 1
+enabled: true
+command: bun run dev
+port: 4000
+appPort: 3000
+healthPath: /__walkthrough/health
+specsDir: walkthroughs
+validateCommand: bun run validate {name} http://127.0.0.1:{port}
+setupCommand: bunx playwright install --with-deps chromium
+seedEndpoint: /api/dev/seed
+defaultSpec: create-ticket

@@ -1,0 +1,17 @@
+version: 1
+runtime: bun
+packageManager: bun
+database:
+  # The demo currently uses demo/data/db.json. This flips to true once the
+  # DATABASE_URL-backed JSONB store is in place.
+  required: false
+commands:
+  install: bun install && bun run --cwd demo install
+  build: bun run build:runner
+  test: bun run typecheck
+app:
+  # Aikya exposes the proxy, not the raw Next.js app.
+  command: bun run dev
+  port: 4000
+env:
+  required: []
