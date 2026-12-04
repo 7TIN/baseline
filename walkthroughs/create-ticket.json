@@ -104,6 +104,15 @@
       ]
     },
     {
+      "id": "check-priority-badge",
+      "narration": "The ticket details should show an Urgent priority badge.",
+      "action": "note",
+      "expect": [
+        { "type": "visible", "target": "ticket-priority-badge" },
+        { "type": "text", "target": "ticket-priority-badge", "contains": "Urgent" }
+      ]
+    },
+    {
       "id": "add-reply",
       "narration": "Add a first reply. The ticket should move to In progress automatically.",
       "action": "fill",

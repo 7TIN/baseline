@@ -106,6 +106,12 @@ export default async function TicketDetailPage({
             <SectionHeading title="Ticket details" />
             <dl className="mt-4 space-y-4 text-sm">
               <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">Priority</dt>
+                <dd className="mt-1" data-testid="ticket-priority-badge">
+                  <Badge tone={statusTone(ticket.priority)}>{titleCase(ticket.priority)}</Badge>
+                </dd>
+              </div>
+              <div>
                 <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">Assignee</dt>
                 <dd className="mt-1 flex items-center gap-2 text-slate-900" data-testid="ticket-detail-assignee">
                   <Avatar name={ticket.assignee} size="sm" />
