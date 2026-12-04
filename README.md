@@ -120,4 +120,5 @@ Seeded login: `qa-user@example.test` / `demo1234`. Add `"logout": true` to `setu
 - Synthetic events are not trusted browser events: file pickers, clipboard, hover styles and browser-level checks need a `note` step for a human.
 - Cross-origin and multi-tab flows cannot be driven from an in-page runner; stub them in the seed or use Playwright directly.
 - Walkthroughs drift when UI changes. `AGENTS.md` requires the agent to update the walkthrough in the same change as the UI, and `validate:all` is the guard.
-- The demo stores data in `demo/data/db.json`; it is reset on every seed.
+- Local storage uses `demo/data/db.json`, reset on every seed. With `DATABASE_URL`, the same `Database` document is stored in a Postgres `orbit_state` table as JSONB and that file is not used.
+- `.aikya/` contains the W6 preview contract. `.aikya/preview.yml` declares `database.required: true`; `bun run --cwd demo db:migrate` creates `orbit_state`, and `bun run --cwd demo db:seed` writes `workspace-with-data`. The `POST /api/dev/seed` endpoint still resets the row on every Restart.
