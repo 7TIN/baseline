@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ProjectsPage() {
   await requireUser();
-  const db = readDb();
+  const db = await readDb();
   const clientById = new Map(db.clients.map((client) => [client.id, client]));
   const projects = [...db.projects].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 

@@ -4,7 +4,7 @@ import { SESSION_COOKIE, deleteSession } from "@/lib/db";
 
 export async function POST() {
   const store = await cookies();
-  deleteSession(store.get(SESSION_COOKIE)?.value);
+  await deleteSession(store.get(SESSION_COOKIE)?.value);
   const response = NextResponse.json({ ok: true });
   response.cookies.set({
     name: SESSION_COOKIE,

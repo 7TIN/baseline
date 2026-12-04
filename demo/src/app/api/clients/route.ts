@@ -31,7 +31,7 @@ export async function POST(req: Request) {
 
     if (Object.keys(fields).length > 0) return badRequest("Check the highlighted fields.", fields);
 
-    const duplicate = readDb().clients.find(
+    const duplicate = (await readDb()).clients.find(
       (client) => client.company.toLowerCase() === company.toLowerCase(),
     );
     if (duplicate) {
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
       createdAt: new Date().toISOString(),
     };
 
-    mutateDb((db) => {
+    await mutateDb((db) => {
       db.clients.unshift(client);
       addActivity(db, `${user.name} onboarded client ${company}`, user.name);
     });
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
 
 export async function GET() {
   return withUser(async () => {
-    const db = readDb();
+    const db = await readDb();
     return NextResponse.json({ clients: db.clients });
   });
 }

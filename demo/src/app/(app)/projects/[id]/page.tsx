@@ -24,7 +24,7 @@ export default async function ProjectDetailPage({
 }) {
   await requireUser();
   const { id } = await params;
-  const db = readDb();
+  const db = await readDb();
   const project = db.projects.find((candidate) => candidate.id === id);
   if (!project) notFound();
 

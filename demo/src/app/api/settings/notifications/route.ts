@@ -13,7 +13,7 @@ export async function POST(req: Request) {
       ticketAlerts: Boolean(body.ticketAlerts),
     };
 
-    mutateDb((db) => {
+    await mutateDb((db) => {
       const found = db.users.find((candidate) => candidate.id === user.id);
       if (found) found.notifications = notifications;
     });

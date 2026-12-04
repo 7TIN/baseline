@@ -41,7 +41,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Check the highlighted fields.", fields }, { status: 400 });
   }
 
-  const existing = readDb().users.find((user) => user.email === email);
+  const existing = (await readDb()).users.find((user) => user.email === email);
   if (existing) {
     return NextResponse.json(
       { error: "An account with that email already exists.", fields: { email: "Email already in use." } },
@@ -63,12 +63,12 @@ export async function POST(req: Request) {
     createdAt: new Date().toISOString(),
   };
 
-  mutateDb((db) => {
+  await mutateDb((db) => {
     db.users.push(user);
     addActivity(db, `${name} joined the workspace`, name);
   });
 
-  const token = createSession(user.id);
+  const token = await createSession(user.id);
   const response = NextResponse.json({ ok: true, user: publicUser(user) }, { status: 201 });
   response.cookies.set(sessionCookie(token));
   return response;

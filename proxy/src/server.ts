@@ -199,7 +199,7 @@ async function handleSeed(req: Request) {
   }
 
   try {
-    const result = seedDatabase({
+    const result = await seedDatabase({
       seed: body.seed,
       user: body.user,
       logout: Boolean(body.logout),

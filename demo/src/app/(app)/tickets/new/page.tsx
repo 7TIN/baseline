@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "New ticket" };
 
 export default async function NewTicketPage() {
   await requireUser();
-  const db = readDb();
+  const db = await readDb();
   const projects = [...db.projects]
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((project) => ({ id: project.id, name: project.name }));

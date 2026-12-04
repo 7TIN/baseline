@@ -43,7 +43,7 @@ export async function POST(req: Request) {
 
     if (Object.keys(fields).length > 0) return badRequest("Check the highlighted fields.", fields);
 
-    const db = readDb();
+    const db = await readDb();
     if (projectId && !db.projects.some((project) => project.id === projectId)) {
       return badRequest("That project no longer exists.", { projectId: "Choose an existing project." });
     }
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
       replies: [],
     };
 
-    mutateDb((current) => {
+    await mutateDb((current) => {
       current.tickets.unshift(ticket);
       addActivity(current, `${user.name} opened ticket ${subject}`, user.name);
     });
@@ -72,7 +72,7 @@ export async function POST(req: Request) {
 
 export async function GET() {
   return withUser(async () => {
-    const db = readDb();
+    const db = await readDb();
     return NextResponse.json({ tickets: db.tickets });
   });
 }

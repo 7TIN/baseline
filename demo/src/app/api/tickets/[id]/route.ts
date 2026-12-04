@@ -18,7 +18,7 @@ export async function PATCH(
     }
 
     let ticket: Ticket | null = null;
-    mutateDb((db) => {
+    await mutateDb((db) => {
       const found = db.tickets.find((candidate) => candidate.id === id);
       if (!found) return;
       found.status = status;

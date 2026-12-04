@@ -25,7 +25,7 @@ export default async function TicketDetailPage({
 }) {
   await requireUser();
   const { id } = await params;
-  const db = readDb();
+  const db = await readDb();
   const ticket = db.tickets.find((candidate) => candidate.id === id);
   if (!ticket) notFound();
 

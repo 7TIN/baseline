@@ -26,7 +26,7 @@ export async function POST(req: Request) {
 
     if (Object.keys(fields).length > 0) return badRequest("Check the highlighted fields.", fields);
 
-    const db = readDb();
+    const db = await readDb();
     if (!db.clients.some((client) => client.id === clientId)) {
       return badRequest("That client no longer exists.", { clientId: "Choose an existing client." });
     }
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
       createdAt: new Date().toISOString(),
     };
 
-    mutateDb((current) => {
+    await mutateDb((current) => {
       current.projects.unshift(project);
       addActivity(current, `${user.name} created project ${name}`, user.name);
     });
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
 
 export async function GET() {
   return withUser(async () => {
-    const db = readDb();
+    const db = await readDb();
     return NextResponse.json({ projects: db.projects });
   });
 }

@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import postgres from "postgres";
 
 export const SESSION_COOKIE = "orbit_session";
 export const DEMO_PASSWORD = "demo1234";
@@ -98,6 +99,51 @@ export interface SeedInput {
 
 const now = () => new Date().toISOString();
 
+// DATABASE_URL points at the PR's Neon branch. Without it, everything falls
+// back to the local JSON file so the demo still runs on a plain laptop.
+const connectionString = process.env.DATABASE_URL ?? process.env.DATABASE_URL_UNPOOLED;
+
+type Sql = ReturnType<typeof postgres>;
+
+const sql: Sql | null = connectionString
+  ? postgres(connectionString, { max: 1, prepare: false })
+  : null;
+
+const TABLE = "orbit_state";
+const ROW_ID = "orbit";
+
+let tableReady: Promise<void> | null = null;
+
+/** Creates the single-row JSONB document table. Safe to call repeatedly. */
+export function ensureTable(): Promise<void> {
+  if (!sql) return Promise.resolve();
+  if (!tableReady) {
+    tableReady = (async () => {
+      await sql`
+        create table if not exists ${sql(TABLE)} (
+          id text primary key,
+          data jsonb not null,
+          updated_at timestamptz not null default now()
+        )
+      `;
+      // Guarantee a row exists so `select ... for update` always locks it.
+      await sql`
+        insert into ${sql(TABLE)} (id, data)
+        values (${ROW_ID}, ${sql.json(createEmptyDb())})
+        on conflict (id) do nothing
+      `;
+    })().catch((error) => {
+      tableReady = null;
+      throw error;
+    });
+  }
+  return tableReady;
+}
+
+export function isPostgresBacked() {
+  return sql !== null;
+}
+
 function resolveDbPath() {
   if (process.env.ORBIT_DB_PATH) {
     return path.resolve(process.env.ORBIT_DB_PATH);
@@ -125,40 +171,90 @@ export function createEmptyDb(): Database {
   };
 }
 
-export function readDb(): Database {
+function normalizeDb(parsed: Partial<Database>): Database {
+  return {
+    users: parsed.users ?? [],
+    sessions: parsed.sessions ?? [],
+    clients: parsed.clients ?? [],
+    projects: parsed.projects ?? [],
+    tickets: parsed.tickets ?? [],
+    activities: parsed.activities ?? [],
+  };
+}
+
+function readDbFile(): Database {
   if (!existsSync(DB_PATH)) {
     const db = createEmptyDb();
-    writeDb(db);
+    writeDbFile(db);
     return db;
   }
 
   try {
-    const parsed = JSON.parse(readFileSync(DB_PATH, "utf8")) as Partial<Database>;
-    return {
-      users: parsed.users ?? [],
-      sessions: parsed.sessions ?? [],
-      clients: parsed.clients ?? [],
-      projects: parsed.projects ?? [],
-      tickets: parsed.tickets ?? [],
-      activities: parsed.activities ?? [],
-    };
+    return normalizeDb(JSON.parse(readFileSync(DB_PATH, "utf8")) as Partial<Database>);
   } catch {
     const db = createEmptyDb();
-    writeDb(db);
+    writeDbFile(db);
     return db;
   }
 }
 
-export function writeDb(db: Database) {
+function writeDbFile(db: Database) {
   mkdirSync(path.dirname(DB_PATH), { recursive: true });
   writeFileSync(DB_PATH, JSON.stringify(db, null, 2), "utf8");
 }
 
-export function mutateDb<T>(fn: (db: Database) => T): T {
-  const db = readDb();
-  const result = fn(db);
-  writeDb(db);
-  return result;
+export async function readDb(): Promise<Database> {
+  if (!sql) return readDbFile();
+  await ensureTable();
+  const rows = await sql<{ data: Database }[]>`
+    select data from ${sql(TABLE)} where id = ${ROW_ID}
+  `;
+  if (rows.length === 0) {
+    const db = createEmptyDb();
+    await writeDb(db);
+    return db;
+  }
+  return normalizeDb(rows[0]!.data);
+}
+
+export async function writeDb(db: Database): Promise<void> {
+  if (!sql) {
+    writeDbFile(db);
+    return;
+  }
+  await ensureTable();
+  await sql`
+    insert into ${sql(TABLE)} (id, data)
+    values (${ROW_ID}, ${sql.json(db)})
+    on conflict (id) do update
+      set data = excluded.data, updated_at = now()
+  `;
+}
+
+export async function mutateDb<T>(fn: (db: Database) => T): Promise<T> {
+  if (!sql) {
+    const db = readDbFile();
+    const result = fn(db);
+    writeDbFile(db);
+    return result;
+  }
+
+  await ensureTable();
+  // Serialize writers with a row lock so two API routes cannot lose updates.
+  return sql.begin(async (tx) => {
+    const rows = await tx<{ data: Database }[]>`
+      select data from ${sql(TABLE)} where id = ${ROW_ID} for update
+    `;
+    const db = rows.length ? normalizeDb(rows[0]!.data) : createEmptyDb();
+    const result = fn(db);
+    await tx`
+      insert into ${sql(TABLE)} (id, data)
+      values (${ROW_ID}, ${tx.json(db)})
+      on conflict (id) do update
+        set data = excluded.data, updated_at = now()
+    `;
+    return result;
+  });
 }
 
 export function newId(prefix: string) {
@@ -174,15 +270,15 @@ export function addActivity(db: Database, message: string, actor = "QA User") {
   db.activities = db.activities.slice(0, 40);
 }
 
-export function authenticate(email: string, password: string): User | null {
-  const db = readDb();
+export async function authenticate(email: string, password: string): Promise<User | null> {
+  const db = await readDb();
   const normalized = email.trim().toLowerCase();
   const user = db.users.find((candidate) => candidate.email === normalized);
   if (!user) return null;
   return user.passwordHash === hashPassword(password) ? user : null;
 }
 
-export function createSession(userId: string): string {
+export async function createSession(userId: string): Promise<string> {
   return mutateDb((db) => {
     const token = randomBytes(24).toString("hex");
     db.sessions.push({ token, userId, createdAt: now() });
@@ -190,17 +286,17 @@ export function createSession(userId: string): string {
   });
 }
 
-export function getUserForToken(token: string | undefined): User | null {
+export async function getUserForToken(token: string | undefined): Promise<User | null> {
   if (!token) return null;
-  const db = readDb();
+  const db = await readDb();
   const session = db.sessions.find((candidate) => candidate.token === token);
   if (!session) return null;
   return db.users.find((candidate) => candidate.id === session.userId) ?? null;
 }
 
-export function deleteSession(token: string | undefined) {
+export async function deleteSession(token: string | undefined): Promise<void> {
   if (!token) return;
-  mutateDb((db) => {
+  await mutateDb((db) => {
     db.sessions = db.sessions.filter((session) => session.token !== token);
   });
 }
@@ -330,7 +426,7 @@ function seedWorkspaceData(db: Database) {
   );
 }
 
-export function seedDatabase(input: SeedInput) {
+export async function seedDatabase(input: SeedInput) {
   const seed = input.seed ?? "empty-workspace";
   const db = createEmptyDb();
 
@@ -362,6 +458,6 @@ export function seedDatabase(input: SeedInput) {
     db.sessions.push({ token, userId: user.id, createdAt: now() });
   }
 
-  writeDb(db);
+  await writeDb(db);
   return { user, token, seed };
 }

@@ -4,7 +4,7 @@ import { SESSION_COOKIE, getUserForToken, type User } from "./db";
 
 export async function getCurrentUser(): Promise<User | null> {
   const store = await cookies();
-  return getUserForToken(store.get(SESSION_COOKIE)?.value);
+  return await getUserForToken(store.get(SESSION_COOKIE)?.value);
 }
 
 export async function requireUser(): Promise<User> {

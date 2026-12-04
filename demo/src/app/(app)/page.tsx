@@ -23,7 +23,7 @@ export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const user = await requireUser();
-  const db = readDb();
+  const db = await readDb();
 
   const activeProjects = db.projects.filter(
     (project) => project.status === "active" || project.status === "planning",

@@ -19,7 +19,7 @@ export async function POST(req: Request) {
 
     if (Object.keys(fields).length > 0) return badRequest("Check the highlighted fields.", fields);
 
-    const duplicate = readDb().users.find(
+    const duplicate = (await readDb()).users.find(
       (candidate) => candidate.email === email && candidate.id !== user.id,
     );
     if (duplicate) {
@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     }
 
     let updated = user;
-    mutateDb((db) => {
+    await mutateDb((db) => {
       const found = db.users.find((candidate) => candidate.id === user.id);
       if (!found) return;
       found.name = name;

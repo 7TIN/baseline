@@ -24,7 +24,7 @@ export default async function ClientDetailPage({
 }) {
   await requireUser();
   const { id } = await params;
-  const db = readDb();
+  const db = await readDb();
   const client = db.clients.find((candidate) => candidate.id === id);
   if (!client) notFound();
 

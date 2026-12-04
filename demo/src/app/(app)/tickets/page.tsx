@@ -29,7 +29,7 @@ export default async function TicketsPage({
   await requireUser();
   const params = await searchParams;
   const filter = FILTERS.find((item) => item.value === params.status)?.value ?? "all";
-  const db = readDb();
+  const db = await readDb();
   const projectById = new Map(db.projects.map((project) => [project.id, project]));
   const tickets = [...db.tickets]
     .filter((ticket) => filter === "all" || ticket.status === filter)

@@ -23,12 +23,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Check the highlighted fields.", fields }, { status: 400 });
   }
 
-  const user = authenticate(email, password);
+  const user = await authenticate(email, password);
   if (!user) {
     return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
   }
 
-  const token = createSession(user.id);
+  const token = await createSession(user.id);
   const response = NextResponse.json({ ok: true, user: publicUser(user) });
   response.cookies.set(sessionCookie(token));
   return response;

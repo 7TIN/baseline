@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "New project" };
 
 export default async function NewProjectPage() {
   await requireUser();
-  const db = readDb();
+  const db = await readDb();
   const clients = [...db.clients]
     .filter((client) => client.status !== "archived")
     .sort((a, b) => a.company.localeCompare(b.company))

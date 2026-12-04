@@ -14,7 +14,7 @@ export async function POST(
     if (text.length < 2) return badRequest("Write a short reply first.");
 
     let ticket: Ticket | null = null;
-    mutateDb((db) => {
+    await mutateDb((db) => {
       const found = db.tickets.find((candidate) => candidate.id === id);
       if (!found) return;
       found.replies.push({

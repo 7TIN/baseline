@@ -23,7 +23,7 @@ export async function POST(req: Request) {
 
     if (Object.keys(fields).length > 0) return badRequest("Check the highlighted fields.", fields);
 
-    mutateDb((db) => {
+    await mutateDb((db) => {
       const found = db.users.find((candidate) => candidate.id === user.id);
       if (found) found.passwordHash = hashPassword(newPassword);
     });
