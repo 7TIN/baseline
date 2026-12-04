@@ -12,7 +12,7 @@ const WALKTHROUGHS_DIR = path.join(ROOT, "walkthroughs");
 const REPORTS_DIR = path.join(ROOT, "reports");
 const RUNNER_FILE = path.join(ROOT, "proxy", "public", "walkthrough.js");
 
-const NAME_RE = /^[a-z0-9][a-z0-9-]*$/i;
+const NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const HOP_HEADERS = new Set([
   "content-length",
   "content-encoding",
@@ -76,9 +76,19 @@ function injectRunner(html: string, url: URL) {
   return html + tag;
 }
 
-function rewriteLocation(location: string) {
-  if (location.startsWith(UPSTREAM)) {
-    return PROXY_ORIGIN + location.slice(UPSTREAM.length);
+function rewriteLocation(location: string, incoming: URL) {
+  try {
+    const target = new URL(location, incoming);
+    const upstreamUrl = new URL(UPSTREAM);
+    const loopbackPort =
+      (target.hostname === "localhost" || target.hostname === "127.0.0.1") &&
+      target.port === upstreamUrl.port;
+
+    if (target.host === upstreamUrl.host || loopbackPort) {
+      return PROXY_ORIGIN + target.pathname + target.search + target.hash;
+    }
+  } catch {
+    // A relative or malformed Location is passed through unchanged.
   }
   return location;
 }
@@ -87,12 +97,14 @@ function carryWalkthroughParams(location: string, incoming: URL) {
   const walkthrough = incoming.searchParams.get("walkthrough");
   if (!walkthrough) return location;
   try {
-    const target = new URL(location, incoming);
+    // Resolve against the public origin: inside a sandbox the internal host is
+    // not reachable from the reviewer's browser.
+    const target = new URL(location, PROXY_ORIGIN);
     target.searchParams.set("walkthrough", walkthrough);
     if (incoming.searchParams.get("fast") === "1") {
       target.searchParams.set("fast", "1");
     }
-    if (target.origin === incoming.origin) {
+    if (target.origin === new URL(PROXY_ORIGIN).origin) {
       return target.pathname + target.search + target.hash;
     }
     return target.toString();
@@ -153,7 +165,7 @@ async function proxyHttp(req: Request, url: URL): Promise<Response> {
 
   const location = out.get("location");
   if (location) {
-    out.set("location", carryWalkthroughParams(rewriteLocation(location), url));
+    out.set("location", carryWalkthroughParams(rewriteLocation(location, url), url));
   }
 
   const contentType = upstream.headers.get("content-type") ?? "";
@@ -262,6 +274,7 @@ async function handleReport(req: Request) {
 
 const server = Bun.serve<SocketData>({
   port: PORT,
+  hostname: "0.0.0.0",
   async fetch(req, server) {
     const url = new URL(req.url);
 
@@ -276,6 +289,7 @@ const server = Bun.serve<SocketData>({
       return json({
         ok: true,
         proxy: PROXY_ORIGIN,
+        bind: "0.0.0.0",
         upstream: UPSTREAM,
         runner: existsSync(RUNNER_FILE),
         walkthroughs,
