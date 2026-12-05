@@ -1,11 +1,12 @@
 import {
   actionable,
+  describeTarget,
   hasReactBinding,
   highlight,
   isVisible,
   pressKey,
-  q,
   realClick,
+  resolveTarget,
   scrollTo,
   selectValue,
   sleep,
@@ -53,15 +54,15 @@ export function installFetchLog() {
 function describeExpect(expectation: Expect) {
   switch (expectation.type) {
     case "visible":
-      return `"${expectation.target}" to be visible`;
+      return `${describeTarget(expectation.target, expectation.locator)} to be visible`;
     case "hidden":
-      return `"${expectation.target}" to be hidden`;
+      return `${describeTarget(expectation.target, expectation.locator)} to be hidden`;
     case "text":
-      return `"${expectation.target}" to contain "${expectation.contains}"`;
+      return `${describeTarget(expectation.target, expectation.locator)} to contain "${expectation.contains}"`;
     case "value":
-      return `"${expectation.target}" to equal "${expectation.equals}"`;
+      return `${describeTarget(expectation.target, expectation.locator)} to equal "${expectation.equals}"`;
     case "checked":
-      return `"${expectation.target}" to be ${expectation.equals ? "checked" : "unchecked"}`;
+      return `${describeTarget(expectation.target, expectation.locator)} to be ${expectation.equals ? "checked" : "unchecked"}`;
     case "url":
       return `URL to contain "${expectation.contains}"`;
     case "api":
@@ -74,27 +75,36 @@ async function checkExpect(expectation: Expect): Promise<string | null> {
   try {
     switch (expectation.type) {
       case "visible":
-        await waitFor(() => isVisible(q(expectation.target)), timeout);
+        await waitFor(
+          () => isVisible(resolveTarget(expectation.target, expectation.locator)),
+          timeout,
+        );
         break;
       case "hidden":
-        await waitFor(() => !isVisible(q(expectation.target)), timeout);
+        await waitFor(
+          () => !isVisible(resolveTarget(expectation.target, expectation.locator)),
+          timeout,
+        );
         break;
       case "text":
         await waitFor(() => {
-          const el = q(expectation.target);
+          const el = resolveTarget(expectation.target, expectation.locator);
           return el && (el.textContent ?? "").includes(expectation.contains);
         }, timeout);
         break;
       case "value":
         await waitFor(
-          () => (q(expectation.target) as HTMLInputElement | null)?.value === expectation.equals,
+          () =>
+            (resolveTarget(expectation.target, expectation.locator) as HTMLInputElement | null)
+              ?.value === expectation.equals,
           timeout,
         );
         break;
       case "checked":
         await waitFor(
           () =>
-            (q(expectation.target) as HTMLInputElement | null)?.checked === expectation.equals,
+            (resolveTarget(expectation.target, expectation.locator) as HTMLInputElement | null)
+              ?.checked === expectation.equals,
           timeout,
         );
         break;
@@ -137,21 +147,25 @@ async function perform(step: Step, fast: boolean) {
 
   if (step.action === "note") return;
 
-  if (!step.target) {
-    throw new Error(`Step "${step.id}" needs a target for action "${step.action}"`);
+  if (!step.target && !step.locator) {
+    throw new Error(
+      `Step "${step.id}" needs a target or locator for action "${step.action}"`,
+    );
   }
+
+  const targetDescription = describeTarget(step.target, step.locator);
 
   let el: HTMLElement | null = null;
   try {
     el = await waitFor(() => {
-      const found = q(step.target as string);
+      const found = resolveTarget(step.target, step.locator);
       return found && hasReactBinding(found) ? found : null;
     }, 12000);
   } catch {
     // Non-React targets still get a chance below; this is only a hydration guard.
-    el = q(step.target as string);
+    el = resolveTarget(step.target, step.locator);
   }
-  if (!el) throw new Error(`Target "${step.target}" was not found`);
+  if (!el) throw new Error(`Target ${targetDescription} was not found`);
 
   scrollTo(el);
   await sleep(120);
@@ -170,7 +184,7 @@ async function perform(step: Step, fast: boolean) {
   }
 
   const problem = actionable(el);
-  if (problem) throw new Error(`${step.target}: ${problem}`);
+  if (problem) throw new Error(`${targetDescription}: ${problem}`);
 
   switch (step.action) {
     case "click":
