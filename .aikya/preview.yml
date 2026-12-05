@@ -5,7 +5,7 @@ database:
   required: true
   provider: neon
 commands:
-  install: bun install && bun run --cwd demo install
+  install: bun install && cd demo && bun install
   migrate: bun run --cwd demo db:migrate
   seed: bun run --cwd demo db:seed
   build: bun run build:runner
