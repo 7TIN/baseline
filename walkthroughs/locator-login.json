@@ -1,0 +1,87 @@
+{
+  "name": "locator-login",
+  "title": "Sign in using non-testid locators",
+  "description": "Generated-spec style proof: every step and expectation resolves its element with role, label, text, or css locators instead of data-testid targets.",
+  "start": "/login",
+  "setup": { "seed": "empty-workspace", "user": "qa-user@example.test", "logout": true },
+  "steps": [
+    {
+      "id": "submit-empty-login",
+      "narration": "Submit the empty login form using the Sign in button's role and name.",
+      "action": "click",
+      "locator": { "by": "role", "role": "button", "name": "Sign in" },
+      "expect": [
+        { "type": "api", "urlContains": "/api/auth/login", "status": 400, "method": "POST" },
+        { "type": "visible", "locator": { "by": "text", "value": "Enter a valid email address." } },
+        { "type": "visible", "locator": { "by": "text", "value": "Enter your password." } }
+      ]
+    },
+    {
+      "id": "fill-email-by-label",
+      "narration": "Fill the Email field through its label.",
+      "action": "fill",
+      "locator": { "by": "label", "value": "Email" },
+      "value": "qa-user@example.test",
+      "expect": [
+        {
+          "type": "value",
+          "locator": { "by": "label", "value": "Email" },
+          "equals": "qa-user@example.test"
+        }
+      ]
+    },
+    {
+      "id": "fill-wrong-password-by-label",
+      "narration": "Fill the Password field through its label with a wrong password.",
+      "action": "fill",
+      "locator": { "by": "label", "value": "Password" },
+      "value": "not-the-password",
+      "expect": [
+        {
+          "type": "value",
+          "locator": { "by": "label", "value": "Password" },
+          "equals": "not-the-password"
+        }
+      ]
+    },
+    {
+      "id": "submit-by-text",
+      "narration": "Submit by the Sign in text. The server should reject the wrong password.",
+      "action": "click",
+      "locator": { "by": "text", "value": "Sign in" },
+      "expect": [
+        { "type": "api", "urlContains": "/api/auth/login", "status": 401, "method": "POST" },
+        { "type": "visible", "locator": { "by": "text", "value": "Invalid email or password" } }
+      ]
+    },
+    {
+      "id": "fix-password-by-css",
+      "narration": "Replace the password using a CSS locator.",
+      "action": "fill",
+      "locator": { "by": "css", "value": "#login-password" },
+      "value": "demo1234",
+      "expect": [
+        {
+          "type": "value",
+          "locator": { "by": "css", "value": "#login-password" },
+          "equals": "demo1234"
+        }
+      ]
+    },
+    {
+      "id": "sign-in",
+      "narration": "Sign in and land on the dashboard as QA User.",
+      "action": "click",
+      "locator": { "by": "role", "role": "button", "name": "Sign in" },
+      "expect": [
+        { "type": "api", "urlContains": "/api/auth/login", "status": 200, "method": "POST" },
+        {
+          "type": "visible",
+          "locator": { "by": "css", "value": "[data-testid=\"dashboard-new-project\"]" }
+        },
+        { "type": "visible", "locator": { "by": "text", "value": "QA User" } }
+      ],
+      "judge": "Does the dashboard load signed in as QA User?"
+    }
+  ]
+}
