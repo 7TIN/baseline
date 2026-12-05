@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
+import type { Locator, Walkthrough } from "../runner/src/types";
 
 const name = process.argv[2];
 if (!name) {
@@ -30,6 +31,111 @@ interface StepResult {
   human?: "pass" | "fail";
   error?: string;
   durationMs?: number;
+}
+
+// The in-page runner performs the steps (including locator resolution); this
+// preflight mirrors the runner's locator schema so a generated spec with a
+// malformed locator fails fast with a precise message instead of timing out.
+const LOCATOR_BYS: ReadonlySet<Locator["by"]> = new Set([
+  "testid",
+  "role",
+  "label",
+  "text",
+  "css",
+]);
+const TARGET_ACTIONS: ReadonlySet<string> = new Set(["click", "fill", "select", "press"]);
+const TARGET_EXPECTS: ReadonlySet<string> = new Set([
+  "visible",
+  "hidden",
+  "text",
+  "value",
+  "checked",
+]);
+
+function locatorError(value: unknown, where: string): string | null {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return `${where}: locator must be an object`;
+  }
+  const locator = value as Record<string, unknown>;
+  const by = locator.by;
+  if (typeof by !== "string" || !LOCATOR_BYS.has(by as Locator["by"])) {
+    return `${where}: locator.by must be one of testid, role, label, text, css`;
+  }
+  if (by === "role") {
+    if (typeof locator.role !== "string" || locator.role.trim().length === 0) {
+      return `${where}: role locator needs a non-empty role`;
+    }
+    if (locator.name !== undefined && typeof locator.name !== "string") {
+      return `${where}: role locator name must be a string`;
+    }
+    return null;
+  }
+  if (typeof locator.value !== "string" || locator.value.trim().length === 0) {
+    return `${where}: ${by} locator needs a non-empty value`;
+  }
+  return null;
+}
+
+function targetError(
+  owner: Record<string, unknown>,
+  where: string,
+  required: boolean,
+): string | null {
+  if (owner.target !== undefined && typeof owner.target !== "string") {
+    return `${where}: target must be a string data-testid`;
+  }
+  if (owner.locator !== undefined) {
+    const error = locatorError(owner.locator, where);
+    if (error) return error;
+  }
+  if (required && !owner.target && !owner.locator) {
+    return `${where}: needs a target or locator`;
+  }
+  return null;
+}
+
+async function loadSpecError(): Promise<string | null> {
+  let spec: Walkthrough;
+  try {
+    const response = await fetch(new URL(`/walkthroughs/${encodeURIComponent(name!)}.json`, base));
+    if (!response.ok) {
+      return `walkthrough "${name}" not found (HTTP ${response.status})`;
+    }
+    spec = (await response.json()) as Walkthrough;
+  } catch (error) {
+    return `could not load walkthrough "${name}": ${
+      error instanceof Error ? error.message : String(error)
+    }`;
+  }
+
+  if (!spec || !Array.isArray(spec.steps) || spec.steps.length === 0) {
+    return `walkthrough "${name}" is malformed: missing steps`;
+  }
+
+  const errors: string[] = [];
+  spec.steps.forEach((step, index) => {
+    const where = `step "${typeof step.id === "string" && step.id ? step.id : index + 1}"`;
+    const stepError = targetError(
+      step as unknown as Record<string, unknown>,
+      where,
+      TARGET_ACTIONS.has(step.action),
+    );
+    if (stepError) errors.push(stepError);
+
+    for (const expectation of step.expect ?? []) {
+      const record = expectation as unknown as Record<string, unknown>;
+      const error = targetError(record, where, TARGET_EXPECTS.has(String(record.type)));
+      if (error) errors.push(error);
+    }
+  });
+
+  return errors.length > 0 ? errors.join("; ") : null;
+}
+
+const specError = await loadSpecError();
+if (specError) {
+  console.error(`FAIL ${name}: ${specError}`);
+  process.exit(1);
 }
 
 const browser = await chromium.launch({ headless: true });
