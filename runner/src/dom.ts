@@ -1,3 +1,5 @@
+import type { Locator } from "./types";
+
 export function q(id: string): HTMLElement | null {
   return document.querySelector<HTMLElement>(`[data-testid='${cssEscape(id)}']`);
 }
@@ -14,8 +16,294 @@ function isWalkthroughChrome(element: Element) {
   return (
     element.id === "orbit-walkthrough-overlay" ||
     element.id === "orbit-walkthrough-fatal" ||
-    element.hasAttribute("data-walkthrough-highlight")
+    element.hasAttribute("data-walkthrough-highlight") ||
+    element.closest("[data-walkthrough-highlight]") !== null
   );
+}
+
+function normalizeText(value: string) {
+  return value.replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+function textOf(el: Element | null | undefined) {
+  return normalizeText(el?.textContent ?? "");
+}
+
+function allElements(): HTMLElement[] {
+  return Array.from(document.querySelectorAll<HTMLElement>("*")).filter(
+    (el) => !isWalkthroughChrome(el),
+  );
+}
+
+function pickElement(elements: Iterable<HTMLElement>): HTMLElement | null {
+  const list = Array.from(elements).filter(
+    (el) => el.isConnected && !isWalkthroughChrome(el),
+  );
+  if (list.length === 0) return null;
+  return list.find((el) => isVisible(el)) ?? list[0] ?? null;
+}
+
+function referencedText(el: Element) {
+  const labelledBy = el.getAttribute("aria-labelledby");
+  if (!labelledBy) return "";
+  return labelledBy
+    .split(/\s+/)
+    .map((id) => textOf(document.getElementById(id)))
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** Text that supplies the accessible name for a form control, if any. */
+function labelTextForControl(el: Element) {
+  const ariaLabel = normalizeText(el.getAttribute("aria-label") ?? "");
+  if (ariaLabel) return ariaLabel;
+
+  const labelledBy = referencedText(el);
+  if (labelledBy) return labelledBy;
+
+  const id = el.id;
+  if (id) {
+    const label = Array.from(document.querySelectorAll<HTMLLabelElement>("label")).find(
+      (candidate) => candidate.htmlFor === id,
+    );
+    const fromFor = textOf(label);
+    if (fromFor) return fromFor;
+  }
+
+  return textOf(el.closest("label"));
+}
+
+function accessibleName(el: HTMLElement) {
+  const ariaLabel = normalizeText(el.getAttribute("aria-label") ?? "");
+  if (ariaLabel) return ariaLabel;
+
+  const labelledBy = referencedText(el);
+  if (labelledBy) return labelledBy;
+
+  if (el instanceof HTMLInputElement) {
+    const type = (el.type || "text").toLowerCase();
+    if (type === "image") {
+      const alt = normalizeText(el.alt ?? "");
+      if (alt) return alt;
+    }
+    if (type === "button" || type === "submit" || type === "reset") {
+      const value = normalizeText(el.value ?? "");
+      if (value) return value;
+    }
+  }
+
+  if (el instanceof HTMLImageElement) {
+    const alt = normalizeText(el.alt ?? "");
+    if (alt) return alt;
+  }
+
+  const labelText = labelTextForControl(el);
+  if (labelText) return labelText;
+
+  return normalizeText(el.textContent ?? "");
+}
+
+function implicitRole(el: HTMLElement): string | null {
+  const explicit = el.getAttribute("role")?.trim().split(/\s+/)[0];
+  if (explicit) return explicit.toLowerCase();
+
+  switch (el.tagName) {
+    case "BUTTON":
+      return "button";
+    case "A":
+      return el.hasAttribute("href") ? "link" : null;
+    case "TEXTAREA":
+      return "textbox";
+    case "SELECT":
+      return (el as HTMLSelectElement).multiple || (el as HTMLSelectElement).size > 1
+        ? "listbox"
+        : "combobox";
+    case "IMG":
+      return normalizeText(el.getAttribute("alt") ?? "") ? "img" : null;
+    case "H1":
+    case "H2":
+    case "H3":
+    case "H4":
+    case "H5":
+    case "H6":
+      return "heading";
+    case "UL":
+    case "OL":
+      return "list";
+    case "LI":
+      return "listitem";
+    case "NAV":
+      return "navigation";
+    case "MAIN":
+      return "main";
+    case "HEADER":
+      return "banner";
+    case "FOOTER":
+      return "contentinfo";
+    case "ASIDE":
+      return "complementary";
+    case "ARTICLE":
+      return "article";
+    case "TABLE":
+      return "table";
+    case "FORM":
+      return "form";
+    case "SECTION":
+      return accessibleName(el) ? "region" : null;
+    case "DIALOG":
+      return "dialog";
+    case "PROGRESS":
+      return "progressbar";
+    case "HR":
+      return "separator";
+    case "FIGURE":
+      return "figure";
+    case "FIELDSET":
+      return "group";
+    case "INPUT": {
+      const input = el as HTMLInputElement;
+      const type = (input.type || "text").toLowerCase();
+      switch (type) {
+        case "button":
+        case "submit":
+        case "reset":
+        case "image":
+          return "button";
+        case "checkbox":
+          return "checkbox";
+        case "radio":
+          return "radio";
+        case "range":
+          return "slider";
+        case "number":
+          return "spinbutton";
+        case "search":
+          return "searchbox";
+        default:
+          return "textbox";
+      }
+    }
+    default:
+      return null;
+  }
+}
+
+function resolveByRole(role: string, name?: string) {
+  const wantedRole = role.trim().toLowerCase();
+  const wantedName = name ? normalizeText(name) : "";
+  const matches = allElements().filter((el) => {
+    if (implicitRole(el) !== wantedRole) return false;
+    if (!wantedName) return true;
+    return accessibleName(el).includes(wantedName);
+  });
+  return pickElement(matches);
+}
+
+function isFormControl(el: HTMLElement) {
+  return (
+    el instanceof HTMLInputElement ||
+    el instanceof HTMLTextAreaElement ||
+    el instanceof HTMLSelectElement ||
+    el.isContentEditable
+  );
+}
+
+function resolveByLabel(value: string) {
+  const needle = normalizeText(value);
+  if (!needle) return null;
+
+  const controls = allElements().filter(isFormControl);
+  const matches = controls.filter((el) => labelTextForControl(el).includes(needle));
+  const exact = matches.filter((el) => labelTextForControl(el) === needle);
+  const control = pickElement(exact.length > 0 ? exact : matches);
+  if (control) return control;
+
+  const labels = Array.from(document.querySelectorAll<HTMLElement>("label")).filter((el) =>
+    textOf(el).includes(needle),
+  );
+  return pickElement(labels);
+}
+
+function resolveByText(value: string) {
+  const needle = normalizeText(value);
+  if (!needle) return null;
+
+  const candidates = allElements().filter((el) => textOf(el).includes(needle));
+  if (candidates.length === 0) return null;
+
+  const candidateSet = new Set<HTMLElement>(candidates);
+  const leafMost = candidates.filter(
+    (el) => !Array.from(el.querySelectorAll("*")).some((child) => candidateSet.has(child as HTMLElement)),
+  );
+  const pool = leafMost.length > 0 ? leafMost : candidates;
+
+  const sorted = [...pool].sort((a, b) => {
+    const aText = textOf(a);
+    const bText = textOf(b);
+    const aExact = aText === needle ? 0 : 1;
+    const bExact = bText === needle ? 0 : 1;
+    if (aExact !== bExact) return aExact - bExact;
+    return aText.length - bText.length;
+  });
+
+  return sorted.find((el) => isVisible(el)) ?? sorted[0] ?? null;
+}
+
+function resolveByCss(value: string) {
+  try {
+    return pickElement(document.querySelectorAll<HTMLElement>(value));
+  } catch {
+    return null;
+  }
+}
+
+export function resolveLocator(locator: Locator): HTMLElement | null {
+  switch (locator.by) {
+    case "testid":
+      return q(locator.value);
+    case "css":
+      return resolveByCss(locator.value);
+    case "role":
+      return resolveByRole(locator.role, locator.name);
+    case "label":
+      return resolveByLabel(locator.value);
+    case "text":
+      return resolveByText(locator.value);
+  }
+}
+
+/**
+ * Resolves a step/expectation target. An explicit `locator` wins; otherwise a
+ * string `target` is treated as a data-testid (the legacy behaviour).
+ */
+export function resolveTarget(
+  target: string | undefined,
+  locator: Locator | undefined,
+): HTMLElement | null {
+  if (locator) return resolveLocator(locator);
+  return target ? q(target) : null;
+}
+
+export function describeLocator(locator: Locator) {
+  switch (locator.by) {
+    case "testid":
+      return `data-testid "${locator.value}"`;
+    case "role":
+      return locator.name
+        ? `role "${locator.role}" named "${locator.name}"`
+        : `role "${locator.role}"`;
+    case "label":
+      return `label "${locator.value}"`;
+    case "text":
+      return `text "${locator.value}"`;
+    case "css":
+      return `css "${locator.value}"`;
+  }
+}
+
+export function describeTarget(target: string | undefined, locator: Locator | undefined) {
+  if (locator) return describeLocator(locator);
+  return target ? `data-testid "${target}"` : "no target";
 }
 
 export function sleep(ms: number) {
@@ -117,6 +405,7 @@ export async function highlight(el: HTMLElement, label?: string) {
 
   if (label) {
     const tag = document.createElement("div");
+    tag.setAttribute("data-walkthrough-highlight", "1");
     tag.textContent = label;
     tag.style.cssText = [
       "position:fixed",
